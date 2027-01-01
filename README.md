@@ -1,6 +1,8 @@
 # termicon
 
-Colorful file and folder icons for the macOS terminal, inspired by PowerShell's [Terminal-Icons](https://github.com/devblackops/Terminal-Icons).
+**The Terminal-Icons look from PowerShell, on your Mac.**
+
+![termicon](assets/screenshot.png)
 
 ## Install
 
