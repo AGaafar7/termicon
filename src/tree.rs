@@ -16,7 +16,7 @@ pub fn print_tree(root: &Path, config: &Config, max_depth: usize) {
         .unwrap_or_else(|| root.to_string_lossy());
 
     // Print root header
-    let _ = writeln!(handle, "{}  {}", icon.render(config.use_unicode), root_name);
+    let _ = writeln!(handle, "{}", icon.render(config.use_unicode, &root_name));
 
     if is_dir {
         let mut ancestors_last = Vec::new();
@@ -74,11 +74,10 @@ fn walk_tree<W: Write>(
         let branch = if is_last { "└── " } else { "├── " };
         let _ = writeln!(
             writer,
-            "{}{}{}  {}",
+            "{}{}{}",
             prefix,
             branch,
-            icon.render(config.use_unicode),
-            file_name
+            icon.render(config.use_unicode, &file_name)
         );
 
         if is_dir {

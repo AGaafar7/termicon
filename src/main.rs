@@ -90,7 +90,7 @@ fn main() {
     };
 
     // 2. Pipe / STDIN Mode
-    if atty_check_stdin() {
+    if command.is_none() && targets.is_empty() && atty_check_stdin() {
         let stdin = io::stdin();
         let mut stdout = io::BufWriter::new(io::stdout());
 
@@ -98,7 +98,7 @@ fn main() {
             let path = Path::new(&line);
             let is_dir = path.is_dir();
             let icon = lookup::resolve_icon(path, is_dir);
-            let _ = writeln!(stdout, "{}  {}", icon.render(config.use_unicode), line);
+            let _ = writeln!(stdout, "{}", icon.render(config.use_unicode, &line));
         }
         return;
     }
@@ -109,7 +109,7 @@ fn main() {
             let path = Path::new(target);
             let is_dir = path.is_dir();
             let icon = lookup::resolve_icon(path, is_dir);
-            print!("{}", icon.render(config.use_unicode));
+            print!("{}", icon.render(config.use_unicode, ""));
         }
         return;
     }
@@ -132,7 +132,7 @@ fn main() {
             list_directory(path, &config);
         } else {
             let icon = lookup::resolve_icon(path, false);
-            println!("{}  {}", icon.render(config.use_unicode), target);
+            println!("{}", icon.render(config.use_unicode, target));
         }
     }
 }
@@ -164,29 +164,40 @@ fn list_directory(dir: &Path, config: &Config) {
         let file_type = entry.file_type();
         let is_dir = file_type.map(|t| t.is_dir()).unwrap_or(false);
         let path = entry.path();
-        let icon = lookup::resolve_icon(&path, is_dir);
-        let file_name = entry.file_name().to_string_lossy().to_string();
+        let mut file_name = entry.file_name().to_string_lossy().to_string();
+        let icon = if file_type_is_link(&entry) {
+            if let Ok(target) = fs::read_link(&path) {
+                file_name = format!("{} -> {}", file_name, target.display());
+            }
+            if path.is_dir() { icons::LINK_DIR } else { icons::LINK_FILE }
+        } else {
+            lookup::resolve_icon(&path, is_dir)
+        };
+        let entry_text = icon.render(config.use_unicode, &file_name);
 
         if config.long_listing {
             if let Ok(metadata) = entry.metadata() {
                 let meta_info = meta::format_metadata(&metadata);
                 let _ = writeln!(
                     handle,
-                    "{} {:>8} {:>8} {:>8}  {}  {}  {}",
+                    "{} {:>8} {:>8} {:>8}  {}  {}",
                     meta_info.permissions,
                     meta_info.user,
                     meta_info.group,
                     meta_info.size,
                     meta_info.modified,
-                    icon.render(config.use_unicode),
-                    file_name
+                    entry_text
                 );
                 continue;
             }
         }
 
-        let _ = writeln!(handle, "{}  {}", icon.render(config.use_unicode), file_name);
+        let _ = writeln!(handle, "{}", entry_text);
     }
+}
+
+fn file_type_is_link(entry: &fs::DirEntry) -> bool {
+    entry.file_type().map(|t| t.is_symlink()).unwrap_or(false)
 }
 
 fn atty_check_stdin() -> bool {

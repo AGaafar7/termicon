@@ -21,15 +21,6 @@ alias l="termicon"
 alias ll="termicon -l"
 alias la="termicon -la"
 alias lt="termicon -t"
-
-# Interactive wrapper for ls (only formats when printing to a terminal)
-function ls() {
-    if [ -t 1 ]; then
-        termicon "$@"
-    else
-        command ls "$@"
-    fi
-}
 "#;
 
 const BASH_SCRIPT: &str = r#"
@@ -40,15 +31,6 @@ alias l="termicon"
 alias ll="termicon -l"
 alias la="termicon -la"
 alias lt="termicon -t"
-
-# Interactive wrapper for ls
-function ls() {
-    if [ -t 1 ]; then
-        termicon "$@"
-    else
-        command ls "$@"
-    fi
-}
 "#;
 
 const FISH_SCRIPT: &str = r#"
@@ -59,13 +41,4 @@ alias l="termicon"
 alias ll="termicon -l"
 alias la="termicon -la"
 alias lt="termicon -t"
-
-# Interactive wrapper for ls
-function ls --wraps ls
-    if isatty stdout
-        termicon $argv
-    else
-        command ls $argv
-    end
-end
 "#;
